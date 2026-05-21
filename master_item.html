@@ -1,0 +1,193 @@
+<!-- Modul Master Item untuk GAS -->
+<div class="animate-fadeIn">
+  <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+    <div>
+      <h3 class="text-xl font-bold text-slate-800">Manajemen Barang</h3>
+      <p class="text-sm text-slate-500">Daftar material mentah dan produk aluminium olahan.</p>
+    </div>  
+    <button onclick="toggleModal(true)" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-xl font-bold text-sm transition-all flex items-center gap-2 shadow-lg shadow-blue-200">
+      <i class="fas fa-plus"></i> Tambah Item
+    </button>
+  </div>
+
+  <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+    <div class="p-5 border-b border-slate-100 flex justify-between items-center">
+      <div class="relative w-72">
+        <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+        <input type="text" onkeyup="filterItemTable(this.value)" placeholder="Cari item..." class="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm outline-none focus:border-blue-500">
+      </div>
+      <button onclick="loadItemData()" class="text-slate-400 hover:text-blue-600 transition-colors">
+        <i class="fas fa-sync-alt" id="refresh-icon"></i>
+      </button>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead class="bg-slate-50 text-[10px] font-bold text-slate-500 uppercase tracking-widest border-b">
+          <tr>
+            <th class="px-6 py-4">Item ID</th>
+            <th class="px-6 py-4">Nama Barang</th>
+            <th class="px-6 py-4 text-center">Tipe</th>
+            <th class="px-6 py-4 text-center">UoM</th>
+            <th class="px-6 py-4 text-right">Stok</th>
+            <th class="px-6 py-4 text-right">Nilai Stok</th>
+            <th class="px-6 py-4 text-right">Harga Avg/Kg</th>
+            <th class="px-6 py-4 text-center">Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="item-tbody" class="divide-y divide-slate-100 text-sm">
+          <tr><td colspan="8" class="px-6 py-10 text-center text-slate-400 italic">Memuat data...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Form -->
+<div id="modal-item" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[60] flex items-center justify-center hidden p-4">
+  <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
+    <div class="p-6 border-b flex justify-between items-center bg-slate-50">
+      <h4 class="font-bold text-slate-800">Input Item Baru</h4>
+      <button onclick="toggleModal(false)" class="text-slate-400 hover:text-red-500"><i class="fas fa-times"></i></button>
+    </div>
+    <form id="item-form" class="p-6 space-y-4" onsubmit="handleSaveItem(event)">
+      <div class="grid grid-cols-3 gap-4">
+        <div class="col-span-1">
+          <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Item ID</label>
+          <input type="text" name="item_id" placeholder="ID" required class="w-full px-4 py-2 border rounded-lg text-sm outline-none focus:border-blue-500">
+        </div>
+        <div class="col-span-2">
+          <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Nama Barang</label>
+          <input type="text" name="item_name" placeholder="Contoh: Ingot 99.7" required class="w-full px-4 py-2 border rounded-lg text-sm outline-none focus:border-blue-500">
+        </div>
+      </div>
+      
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Tipe</label>
+          <select name="item_type" class="w-full px-4 py-2 border rounded-lg text-sm outline-none">
+            <option value="raw">Raw Material</option>
+            <option value="processed">Processed</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Satuan (UoM)</label>
+          <input type="text" name="uom" placeholder="KG / PCS" required class="w-full px-4 py-2 border rounded-lg text-sm outline-none">
+        </div>
+      </div>
+
+      <div class="bg-slate-50 p-4 rounded-xl space-y-3 border border-slate-200">
+        <h5 class="text-[10px] font-bold text-slate-400 uppercase tracking-tight">Saldo Awal (Inisialisasi)</h5>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-[10px] text-slate-500 mb-1">Stock Qty</label>
+            <input type="number" step="any" name="stock_qty" id="input-qty" placeholder="0" class="w-full px-3 py-2 border rounded text-sm outline-none focus:border-blue-500">
+          </div>
+          <div>
+            <label class="block text-[10px] text-slate-500 mb-1">Stock Value (Rp)</label>
+            <input type="number" step="any" name="stock_value" id="input-value" placeholder="Total Nilai" class="w-full px-3 py-2 border rounded text-sm outline-none focus:border-blue-500">
+          </div>
+        </div>
+        <div class="pt-2 border-t border-slate-200 flex justify-between items-center">
+          <span class="text-[10px] font-bold text-slate-500 uppercase">Avg Cost:</span>
+          <span id="display-avg-cost" class="text-sm font-bold text-blue-600">Rp 0</span>
+        </div>
+      </div>
+
+      <button type="submit" id="btn-save" class="w-full py-3 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition-all shadow-lg shadow-blue-100">Simpan Data</button>
+    </form>
+  </div>
+</div>
+
+<script>
+  // Script untuk update live Avg Cost di form
+  document.getElementById('input-qty').addEventListener('input', calculateLiveAvg);
+  document.getElementById('input-value').addEventListener('input', calculateLiveAvg);
+
+  function calculateLiveAvg() {
+    const qty = parseFloat(document.getElementById('input-qty').value) || 0;
+    const val = parseFloat(document.getElementById('input-value').value) || 0;
+    const avg = qty > 0 ? val / qty : 0;
+    document.getElementById('display-avg-cost').innerText = 'Rp ' + avg.toLocaleString('id-ID', {maximumFractionDigits: 2});
+  }
+
+  function toggleModal(show) {
+    document.getElementById('modal-item').classList.toggle('hidden', !show);
+    if(!show) document.getElementById('item-form').reset();
+    calculateLiveAvg();
+  }
+
+  function loadItemData() {
+    const icon = document.getElementById('refresh-icon');
+    if (icon) icon.classList.add('fa-spin');
+    
+    google.script.run
+      .withSuccessHandler(data => {
+        const tbody = document.getElementById('item-tbody');
+        if (icon) icon.classList.remove('fa-spin');
+        
+        if (!data || data.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="8" class="px-6 py-10 text-center text-slate-400">Belum ada data di sheet 'mst_item'</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = data.map(item => {
+          const qty = Number(item.stock_qty || 0);
+          const val = Number(item.stock_value || 0);
+          const avg = Number(item.avg_cost || 0);
+          
+          return `
+            <tr class="hover:bg-slate-50 transition-colors">
+              <td class="px-6 py-4 font-mono text-xs font-bold text-indigo-600">${item.item_id}</td>
+              <td class="px-6 py-4 font-semibold text-slate-700">${item.item_name}</td>
+              <td class="px-6 py-4 text-center">
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase ${item.item_type === 'raw' ? 'bg-amber-100 text-amber-600' : 'bg-blue-100 text-blue-600'}">
+                  ${item.item_type}
+                </span>
+              </td>
+              <td class="px-6 py-4 text-center text-slate-500">${item.uom}</td>
+              <td class="px-6 py-4 text-right font-bold">${qty.toLocaleString('id-ID')}</td>
+              <td class="px-6 py-4 text-right text-slate-600">Rp ${val.toLocaleString('id-ID')}</td>
+              <td class="px-6 py-4 text-right font-bold text-blue-600">Rp ${avg.toLocaleString('id-ID', {maximumFractionDigits: 2})}</td>
+              <td class="px-6 py-4 text-center">
+                <button class="text-slate-300 hover:text-blue-600"><i class="fas fa-edit"></i></button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      })
+      .getData('mst_item');
+  }
+
+  function handleSaveItem(e) {
+    e.preventDefault();
+    const btn = document.getElementById('btn-save');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Menyimpan...';
+    
+    const formData = new FormData(e.target);
+    const data = Object.fromEntries(formData.entries());
+    
+    // Logika perhitungan Avg Cost sebelum simpan
+    const qty = parseFloat(data.stock_qty) || 0;
+    const val = parseFloat(data.stock_value) || 0;
+    data.avg_cost = qty > 0 ? val / qty : 0;
+    data.created_at = new Date().toISOString();
+    
+    google.script.run
+      .withSuccessHandler(() => {
+        btn.disabled = false;
+        btn.innerText = 'Simpan Item';
+        toggleModal(false);
+        loadItemData();
+      })
+      .saveData('mst_item', data);
+  }
+
+  function filterItemTable(q) {
+    const rows = document.querySelectorAll('#item-tbody tr');
+    rows.forEach(r => r.style.display = r.innerText.toLowerCase().includes(q.toLowerCase()) ? '' : 'none');
+  }
+
+  window.loadItemData = loadItemData;
+</script>

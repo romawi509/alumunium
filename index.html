@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+    body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+    .sidebar-active { background-color: #2563eb; color: white; box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.3); }
+    .module-hidden { display: none; }
+  </style>
+</head>
+<body class="flex min-h-screen overflow-hidden">
+
+  <!-- Sidebar -->
+  <aside class="w-64 bg-[#0f172a] text-slate-300 flex-shrink-0 hidden md:flex flex-col">
+    <div class="p-6 flex items-center gap-3 border-b border-slate-700">
+      <div class="bg-blue-600 p-2 rounded-lg shadow-lg"><i class="fas fa-industry text-white"></i></div>
+      <div>
+        <h1 class="text-sm font-bold text-white uppercase tracking-wider leading-none">Aluminium</h1>
+        <p class="text-[10px] text-slate-500 font-medium">Management System</p>
+      </div>
+    </div>
+    
+    <nav class="flex-1 overflow-y-auto py-4 px-3 space-y-1">
+      <p class="px-3 text-[10px] font-bold text-slate-500 uppercase mb-2">Main Menu</p>
+      <button onclick="switchModule('dashboard')" id="btn-dashboard" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all">
+        <i class="fas fa-chart-line w-5"></i> Dashboard
+      </button>
+
+      <p class="px-3 text-[10px] font-bold text-slate-500 uppercase mt-6 mb-2">Master Data</p>
+      <button onclick="switchModule('item')" id="btn-item" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm hover:bg-slate-800 transition-all">
+        <i class="fas fa-box w-5"></i> Item
+      </button>
+
+      <button onclick="switchModule('gudang')" id="btn-gudang" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm hover:bg-slate-800 transition-all">
+        <i class="fas fa-warehouse w-5"></i> Gudang
+      </button>
+
+      <button onclick="switchModule('partner')" id="btn-partner" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm hover:bg-slate-800 transition-all">
+        <i class="fas fa-handshake w-5"></i> Partner
+      </button>
+
+      <p class="px-3 text-[10px] font-bold text-slate-500 uppercase mt-6 mb-2">Transaksi</p>
+      <button onclick="switchModule('purchase')" id="btn-purchase" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm hover:bg-slate-800 transition-all">
+        <i class="fas fa-shopping-cart w-5"></i> Pembelian
+      </button>
+
+      <p class="px-3 text-[10px] font-bold text-slate-500 uppercase mt-6 mb-2">Produksi</p>
+      <button onclick="switchModule('process')" id="btn-process" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm hover:bg-slate-800 transition-all">
+        <i class="fas fa-microchip w-5"></i> Process Material
+      </button>
+
+      <button onclick="switchModule('fg')" id="btn-fg" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm hover:bg-slate-800 transition-all">
+          <i class="fas fa-box-open w-5"></i> Item FG
+      </button>
+    </nav>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="flex-1 flex flex-col min-w-0 bg-[#f1f5f9] h-screen overflow-hidden">
+    <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-8">
+      <h2 id="page-title" class="text-lg font-bold text-slate-800">Dashboard</h2>
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold">A</div>
+      </div>
+    </header>
+
+    <div id="content-container" class="flex-1 overflow-y-auto relative">
+      <div id="mod-dashboard" class="module-view p-8">
+        <?!= include('dashboard'); ?>
+      </div>
+      <div id="mod-item" class="module-view p-8 module-hidden">
+        <?!= include('master_item'); ?>
+      </div>
+      <div id="mod-gudang" class="module-view p-8 module-hidden">
+        <?!= include('master_gudang'); ?>
+      </div>
+      <div id="mod-partner" class="module-view p-8 module-hidden">
+        <?!= include('master_partner'); ?>
+      </div>
+      <div id="mod-purchase" class="module-view p-8 module-hidden">
+        <?!= include('transaction_purchase'); ?>
+      </div>
+      <div id="mod-process" class="module-view p-8 module-hidden">
+        <?!= include('process_material'); ?>
+      </div>
+      <div id="mod-fg" class="module-view p-8 module-hidden">
+        <?!= include('item_fg'); ?>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    /**
+     * Berpindah antar modul secara dinamis
+     */
+    function switchModule(id) {
+      // Sembunyikan semua view modul
+      document.querySelectorAll('.module-view').forEach(v => v.classList.add('module-hidden'));
+      // Tampilkan modul yang dipilih
+      const targetMod = document.getElementById(`mod-${id}`);
+      if (targetMod) targetMod.classList.remove('module-hidden');
+      
+      // Update status tombol navigasi di sidebar
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('sidebar-active'));
+      const targetBtn = document.getElementById(`btn-${id}`);
+      if (targetBtn) targetBtn.classList.add('sidebar-active');
+
+      // Update judul halaman di header
+      const titles = { 'dashboard': 'Dashboard', 'item': 'Master Item Aluminium', 'gudang': 'Manajemen Gudang', 'partner':'Management Partner', 'purchase': 'Transaksi Pembelian', 'process': 'Process Material','fg': 'Daftar Finished Goods (FG)' };
+      document.getElementById('page-title').innerText = titles[id] || 'System';
+
+      // Panggil fungsi refresh data spesifik modul jika fungsi tersebut sudah didefinisikan
+      if (id === 'item' && typeof window.loadItemData === 'function') {
+        window.loadItemData();
+      }
+      if (id === 'dashboard' && typeof window.loadDashboardStats === 'function') {
+        window.loadDashboardStats();
+      }
+      if (id === 'gudang' && typeof window.loadGudangData === 'function') {
+        window.loadGudangData();
+      }
+      if (id === 'partner' && typeof window.loadPartnerData === 'function') {
+        window.loadPartnerData();
+      }
+      if (id === 'purchase' && typeof window.initPurchaseModule === 'function') {
+        window.initPurchaseModule();
+      }
+      if (id === 'process' && typeof window.initProcessModule === 'function') {
+        window.initProcessModule();
+      }
+      if (id === 'fg' && typeof initFgModule === 'function'){
+        initFgModule();
+      }
+       
+    }
+    
+    // Jalankan dashboard saat pertama kali dimuat
+    window.onload = () => switchModule('dashboard');
+  </script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body { font-family: 'Inter', sans-serif; background: transparent; padding: 2rem; }
+    .card-shadow { box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1); }
+  </style>
+</head>
+<body class="animate-fadeIn">
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+    <div class="bg-white p-6 rounded-2xl border border-slate-200 card-shadow">
+      <div class="p-3 bg-blue-50 text-blue-600 rounded-xl w-fit mb-4"><i class="fas fa-boxes-stacked"></i></div>
+      <p class="text-xs font-bold text-slate-500 uppercase">Total Stok</p>
+      <h3 class="text-2xl font-black text-slate-800 mt-1">12,450 KG</h3>
+    </div>
+    <div class="bg-white p-6 rounded-2xl border border-slate-200 card-shadow">
+      <div class="p-3 bg-emerald-50 text-emerald-600 rounded-xl w-fit mb-4"><i class="fas fa-money-bill-wave"></i></div>
+      <p class="text-xs font-bold text-slate-500 uppercase">Nilai Aset</p>
+      <h3 class="text-2xl font-black text-slate-800 mt-1">Rp 450.2M</h3>
+    </div>
+  </div>
+  
+  <div class="mt-8 p-12 bg-white rounded-3xl border-2 border-dashed border-slate-200 text-center">
+    <p class="text-slate-400 font-medium">Grafik penjualan akan muncul di sini.</p>
+  </div>
+</body>
+</html>

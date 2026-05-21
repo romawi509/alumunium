@@ -1,0 +1,162 @@
+<!-- Modul Master Gudang untuk GAS -->
+<div class="animate-fadeIn">
+  <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+    <div>
+      <h3 class="text-xl font-bold text-slate-800">Manajemen Gudang</h3>
+      <p class="text-sm text-slate-500">Kelola lokasi penyimpanan material dan produk jadi.</p>
+    </div>  
+    <button onclick="toggleGudangModal(true)" class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2.5 rounded-xl font-bold text-sm transition-all flex items-center gap-2 shadow-lg shadow-indigo-200">
+      <i class="fas fa-plus"></i> Tambah Gudang
+    </button>
+  </div>
+
+  <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+    <div class="p-5 border-b border-slate-100 flex justify-between items-center">
+      <div class="relative w-72">
+        <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+        <input type="text" onkeyup="filterGudangTable(this.value)" placeholder="Cari gudang..." class="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm outline-none focus:border-indigo-500">
+      </div>
+      <button onclick="loadGudangData()" class="text-slate-400 hover:text-indigo-600 transition-colors">
+        <i class="fas fa-sync-alt" id="refresh-gudang-icon"></i>
+      </button>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead class="bg-slate-50 text-[10px] font-bold text-slate-500 uppercase tracking-widest border-b">
+          <tr>
+            <th class="px-6 py-4">Kode Gudang</th>
+            <th class="px-6 py-4">Nama Gudang</th>
+            <th class="px-6 py-4">Lokasi / Alamat</th>
+            <th class="px-6 py-4 text-center">Status</th>
+            <th class="px-6 py-4 text-center">Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="gudang-tbody" class="divide-y divide-slate-100 text-sm">
+          <tr><td colspan="5" class="px-6 py-10 text-center text-slate-400 italic">Memuat data gudang...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Form Gudang -->
+<div id="modal-gudang" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[60] flex items-center justify-center hidden p-4">
+  <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
+    <div class="p-6 border-b flex justify-between items-center bg-slate-50">
+      <h4 class="font-bold text-slate-800">Input Gudang Baru</h4>
+      <button onclick="toggleGudangModal(false)" class="text-slate-400 hover:text-red-500"><i class="fas fa-times"></i></button>
+    </div>
+    <form id="gudang-form" class="p-6 space-y-4" onsubmit="handleSaveGudang(event)">
+      <div>
+        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Kode Gudang</label>
+        <input type="text" name="warehouse_code" placeholder="Contoh: G-MAIN, G-RAW" required class="w-full px-4 py-2 border rounded-lg text-sm outline-none focus:border-indigo-500">
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Nama Gudang</label>
+        <input type="text" name="warehouse_name" placeholder="Nama lengkap gudang" required class="w-full px-4 py-2 border rounded-lg text-sm outline-none focus:border-indigo-500">
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Lokasi</label>
+        <textarea name="location" rows="2" placeholder="Alamat atau area lokasi" class="w-full px-4 py-2 border rounded-lg text-sm outline-none focus:border-indigo-500"></textarea>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Status</label>
+        <select name="status" class="w-full px-4 py-2 border rounded-lg text-sm outline-none">
+          <option value="Aktif">Aktif</option>
+          <option value="Non-Aktif">Non-Aktif</option>
+        </select>
+      </div>
+      <button type="submit" id="btn-save-gudang" class="w-full py-3 bg-indigo-600 text-white font-bold rounded-xl hover:bg-indigo-700 transition-all">Simpan Gudang</button>
+    </form>
+  </div>
+</div>
+
+<script>
+  /**
+   * Menampilkan atau menyembunyikan modal
+   */
+  function toggleGudangModal(show) {
+    document.getElementById('modal-gudang').classList.toggle('hidden', !show);
+  }
+
+  /**
+   * Mengambil data gudang dari Spreadsheet
+   */
+  function loadGudangData() {
+    const icon = document.getElementById('refresh-gudang-icon');
+    if(icon) icon.classList.add('fa-spin');
+    
+    if (typeof google !== 'undefined' && google.script && google.script.run) {
+      google.script.run
+        .withSuccessHandler(data => {
+          const tbody = document.getElementById('gudang-tbody');
+          if(icon) icon.classList.remove('fa-spin');
+          
+          if (!data || data.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="5" class="px-6 py-10 text-center text-slate-400">Belum ada data di sheet 'mst_gudang'</td></tr>`;
+            return;
+          }
+
+          tbody.innerHTML = data.map(g => `
+            <tr class="hover:bg-indigo-50/30 transition-colors">
+              <td class="px-6 py-4 font-mono font-bold text-indigo-600">${g.warehouse_code}</td>
+              <td class="px-6 py-4 font-semibold text-slate-700">${g.warehouse_name}</td>
+              <td class="px-6 py-4 text-slate-500">${g.location || '-'}</td>
+              <td class="px-6 py-4 text-center">
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase ${g.status === 'Aktif' ? 'bg-emerald-100 text-emerald-600' : 'bg-slate-100 text-slate-500'}">
+                  ${g.status}
+                </span>
+              </td>
+              <td class="px-6 py-4 text-center">
+                <button title="Edit" class="text-slate-300 hover:text-indigo-600 mr-2"><i class="fas fa-edit"></i></button>
+                <button title="Hapus" class="text-slate-300 hover:text-red-500"><i class="fas fa-trash"></i></button>
+              </td>
+            </tr>
+          `).join('');
+        })
+        .getData('mst_gudang');
+    }
+  }
+
+  /**
+   * Menyimpan data gudang baru
+   */
+  function handleSaveGudang(e) {
+    e.preventDefault();
+    const btn = document.getElementById('btn-save-gudang');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Memproses...';
+    
+    const formData = new FormData(e.target);
+    const data = Object.fromEntries(formData.entries());
+    data.created_at = new Date().toISOString();
+    
+    if (typeof google !== 'undefined' && google.script && google.script.run) {
+      google.script.run
+        .withSuccessHandler(() => {
+          btn.disabled = false;
+          btn.innerText = 'Simpan Gudang';
+          toggleGudangModal(false);
+          e.target.reset();
+          loadGudangData();
+        })
+        .saveData('mst_gudang', data);
+    }
+  }
+
+  /**
+   * Filter pencarian tabel
+   */
+  function filterGudangTable(q) {
+    const rows = document.querySelectorAll('#gudang-tbody tr');
+    rows.forEach(r => {
+      if(r.cells.length > 1) {
+        r.style.display = r.innerText.toLowerCase().includes(q.toLowerCase()) ? '' : 'none';
+      }
+    });
+  }
+
+  // Daftarkan fungsi ke window agar bisa dipanggil dari shell index.html
+  window.loadGudangData = loadGudangData;
+</script>

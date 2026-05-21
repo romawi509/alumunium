@@ -1,0 +1,227 @@
+<div class="animate-fadeIn space-y-6">
+  <div class="flex justify-between items-center">
+    <div>
+      <h3 class="text-xl font-bold text-slate-800">Process Material</h3>
+      <p class="text-sm text-slate-500">Alur kerja pemrosesan material mentah menjadi barang jadi.</p>
+    </div>
+    <div id="status-badge" class="hidden px-4 py-1 rounded-full text-xs font-bold uppercase"></div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- Header Form -->
+    <div class="lg:col-span-4 space-y-6">
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+        <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Header Informasi</h4>
+        
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Tgl Mulai</label>
+            <input type="date" id="proc-date" class="w-full px-3 py-2 border rounded-lg text-sm outline-none">
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Tgl Selesai</label>
+            <input type="date" id="proc-date-finish" class="w-full px-3 py-2 border rounded-lg text-sm outline-none">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Dari Gudang</label>
+            <select id="proc-wh-from" class="w-full px-3 py-2 border rounded-lg text-sm outline-none"></select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Ke Gudang</label>
+            <select id="proc-wh-to" class="w-full px-3 py-2 border rounded-lg text-sm outline-none"></select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Partner / Pelaksana</label>
+          <select id="proc-partner" class="w-full px-3 py-2 border rounded-lg text-sm outline-none"></select>
+        </div>
+
+        <div>
+          <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Catatan</label>
+          <textarea id="proc-notes" rows="2" class="w-full px-3 py-2 border rounded-lg text-sm outline-none" placeholder="Notes..."></textarea>
+        </div>
+      </div>
+
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+        <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Input Item</h4>
+        <div>
+          <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Pilih Item (Stock > 0)</label>
+          <select id="proc-item-id" onchange="updateBeforeQty()" class="w-full px-3 py-2 border rounded-lg text-sm outline-none"></select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Qty Before</label>
+            <input type="number" id="proc-qty-before" readonly class="w-full px-3 py-2 bg-slate-50 border rounded-lg text-sm outline-none text-slate-400">
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Qty After</label>
+            <input type="number" id="proc-qty-after" class="w-full px-3 py-2 border rounded-lg text-sm outline-none border-blue-200">
+          </div>
+        </div>
+        <button onclick="addLineItem()" class="w-full py-2 bg-indigo-600 text-white rounded-lg text-sm font-bold hover:bg-indigo-700">Tambah Line</button>
+      </div>
+    </div>
+
+    <!-- Detail Table -->
+    <div class="lg:col-span-8 space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col min-h-[400px]">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-slate-50 border-b text-[10px] font-bold text-slate-400 uppercase">
+            <tr>
+              <th class="px-4 py-3">ID Item</th>
+              <th class="px-4 py-3 text-right">Before</th>
+              <th class="px-4 py-3 text-right">After</th>
+              <th class="px-4 py-3 text-right">Loss</th>
+              <th class="px-4 py-3 text-right">% Loss</th>
+              <th class="px-4 py-3">FG Item ID</th>
+              <th class="px-4 py-3"></th>
+            </tr>
+          </thead>
+          <tbody id="proc-dtl-body" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+
+      <div class="flex gap-4">
+        <button id="btn-save-proc" onclick="handleSaveProcess()" class="flex-1 py-4 bg-slate-800 text-white rounded-xl font-bold hover:bg-slate-900 transition-all shadow-lg">
+          <i class="fas fa-save mr-2"></i> Save Record
+        </button>
+        <button id="btn-generate-fg" onclick="handleGenerate()" disabled class="flex-1 py-4 bg-emerald-600 text-white rounded-xl font-bold hover:bg-emerald-700 transition-all shadow-lg disabled:opacity-30 disabled:cursor-not-allowed">
+          <i class="fas fa-magic mr-2"></i> Generate FG & Complete
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let procLines = [];
+  let masterItems = [];
+  let currentProcessId = null;
+
+  function initProcessModule() {
+    loadProcessDropdowns();
+  }
+
+  function loadProcessDropdowns() {
+    google.script.run.withSuccessHandler(items => {
+      masterItems = items;
+      const sel = document.getElementById('proc-item-id');
+      // Hanya item dengan stock > 0
+      const filtered = items.filter(i => Number(i.stock_qty) > 0);
+      sel.innerHTML = '<option value="">Pilih Material...</option>' + 
+        filtered.map(i => `<option value="${i.item_id}">${i.item_id} - ${i.item_name}</option>`).join('');
+    }).getData('mst_item');
+
+    google.script.run.withSuccessHandler(wh => {
+      const sel1 = document.getElementById('proc-wh-from');
+      const sel2 = document.getElementById('proc-wh-to');
+      const html = '<option value="">Pilih Gudang...</option>' + 
+        wh.map(w => `<option value="${w.warehouse_code}">${w.warehouse_code}</option>`).join('');
+      sel1.innerHTML = html;
+      sel2.innerHTML = html;
+    }).getData('mst_gudang');
+
+    google.script.run.withSuccessHandler(p => {
+      const sel = document.getElementById('proc-partner');
+      sel.innerHTML = '<option value="">Pilih Pelaksana...</option>' + 
+        p.map(x => `<option value="${x.partner_id}">${x.partner_id} - ${x.partner_name} </option>`).join('');
+    }).getData('mst_partner');
+  }
+
+  function updateBeforeQty() {
+    const id = document.getElementById('proc-item-id').value;
+    const item = masterItems.find(i => i.item_id == id);
+    document.getElementById('proc-qty-before').value = item ? item.stock_qty : 0;
+  }
+
+  function addLineItem() {
+    if (currentProcessId) return; // Tidak bisa tambah line jika sudah disave
+
+    const id = document.getElementById('proc-item-id').value;
+    const before = parseFloat(document.getElementById('proc-qty-before').value) || 0;
+    const after = parseFloat(document.getElementById('proc-qty-after').value) || 0;
+
+    if (!id || after <= 0) return;
+
+    const loss = before - after;
+    const lossPct = (loss / before) * 100;
+
+    procLines.push({
+      item_id: id,
+      qty_before: before,
+      qty_after: after,
+      loss_qty: loss,
+      loss_percent: lossPct.toFixed(2) + '%'
+    });
+
+    renderProcGrid();
+    document.getElementById('proc-qty-after').value = '';
+  }
+
+  function renderProcGrid() {
+    const tbody = document.getElementById('proc-dtl-body');
+    tbody.innerHTML = procLines.map((l, i) => `
+      <tr>
+        <td class="px-4 py-3 font-mono text-xs font-bold">${l.item_id}</td>
+        <td class="px-4 py-3 text-right">${l.qty_before}</td>
+        <td class="px-4 py-3 text-right font-bold text-blue-600">${l.qty_after}</td>
+        <td class="px-4 py-3 text-right text-red-500">${l.loss_qty}</td>
+        <td class="px-4 py-3 text-right text-xs text-slate-400">${l.loss_percent}</td>
+        <td class="px-4 py-3 text-right">
+          ${!currentProcessId ? `<button onclick="procLines.splice(${i},1);renderProcGrid()" class="text-slate-300 hover:text-red-500"><i class="fas fa-trash"></i></button>` : ''}
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  function handleSaveProcess() {
+    const payload = {
+      process_date: document.getElementById('proc-date').value,
+      process_date_finish: document.getElementById('proc-date-finish').value,
+      warehouse_from: document.getElementById('proc-wh-from').value,
+      warehouse_to: document.getElementById('proc-wh-to').value,
+      partner_id: document.getElementById('proc-partner').value,
+      notes: document.getElementById('proc-notes').value,
+      items: procLines
+    };
+
+    if (!payload.process_date || procLines.length === 0) {
+      alert("Lengkapi data header dan minimal 1 item detail.");
+      return;
+    }
+
+    google.script.run.withSuccessHandler(res => {
+      currentProcessId = res.processId;
+      document.getElementById('btn-save-proc').disabled = true;
+      document.getElementById('btn-generate-fg').disabled = false;
+      
+      const badge = document.getElementById('status-badge');
+      badge.innerText = 'Status: Processed (' + currentProcessId + ')';
+      badge.className = 'px-4 py-1 rounded-full text-xs font-bold uppercase bg-amber-100 text-amber-600 block';
+      
+      alert("Record disimpan dengan ID: " + res.processId + ". Silakan klik Generate FG untuk menyelesaikan.");
+    }).saveProcessMaterial(payload);
+  }
+
+  function handleGenerate() {
+    google.script.run.withSuccessHandler(() => {
+      const badge = document.getElementById('status-badge');
+      badge.innerText = 'Status: Completed';
+      badge.className = 'px-4 py-1 rounded-full text-xs font-bold uppercase bg-emerald-100 text-emerald-600 block';
+      
+      // Update local view
+      renderProcGrid();
+      document.getElementById('btn-generate-fg').disabled = true;
+      
+      alert("Proses Selesai. Status berubah menjadi Completed.");
+    }).generateFG(currentProcessId);
+  }
+
+  
+
+  window.initProcessModule = initProcessModule;
+</script>

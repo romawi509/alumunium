@@ -1,0 +1,95 @@
+<div class="animate-fadeIn space-y-6">
+  <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div>
+      <h3 class="text-xl font-bold text-slate-800">Daftar Item FG (Finished Goods)</h3>
+      <p class="text-sm text-slate-500">Hasil output produksi dari modul Process Material.</p>
+    </div>
+    <button onclick="loadFgData()" class="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 transition-all">
+      <i class="fas fa-sync-alt" id="fg-refresh-icon"></i> Refresh Data
+    </button>
+  </div>
+
+  <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead class="bg-slate-50 border-b text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+          <tr>
+            <th class="px-6 py-4">Item ID</th>
+            <th class="px-6 py-4">Ref. Process ID</th>
+            <th class="px-6 py-4">Material Asal</th>
+            <th class="px-6 py-4 text-right">Qty Jadi</th>
+            <th class="px-6 py-4 text-center">Gudang Simpan</th>
+            <th class="px-6 py-4 text-center">Tgl Selesai</th>
+          </tr>
+        </thead>
+        <tbody id="fg-tbody" class="divide-y divide-slate-100">
+          <tr><td colspan="6" class="px-6 py-10 text-center text-slate-400 italic">Memuat data barang jadi...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  function initFgModule() {
+    loadFgData();
+  }
+
+  function loadFgData() {
+    const icon = document.getElementById('fg-refresh-icon');
+    const tbody = document.getElementById('fg-tbody');
+    
+    if (icon) icon.classList.add('fa-spin');
+    
+    google.script.run
+      .withSuccessHandler(data => {
+        if (icon) icon.classList.remove('fa-spin');
+        
+        if (!data || data.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="6" class="px-6 py-12 text-center text-slate-400">Belum ada Item FG yang dihasilkan atau kolom header tidak sesuai.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = data.map(item => {
+          // Format tanggal yang aman
+          let displayDate = "-";
+          if (item.finish_date && item.finish_date !== "-") {
+            const d = new Date(item.finish_date);
+            displayDate = isNaN(d.getTime()) ? item.finish_date : d.toLocaleDateString('id-ID');
+          }
+
+          return `
+            <tr class="hover:bg-slate-50 transition-colors">
+              <td class="px-6 py-4">
+                <div class="flex items-center gap-2">
+                  <div class="w-2 h-2 rounded-full bg-emerald-500"></div>
+                  <span class="font-bold text-slate-700">${item.item_id}</span>
+                </div>
+              </td>
+              <td class="px-6 py-4 font-mono text-xs text-slate-400">${item.process_id}</td>
+              <td class="px-6 py-4 text-slate-600">${item.item_name || '-'}</td>
+              <td class="px-6 py-4 text-right">
+                <span class="font-bold text-emerald-600">${Number(item.qty_fg).toLocaleString('id-ID')}</span>
+              </td>
+              <td class="px-6 py-4 text-center">
+                <span class="px-2 py-1 bg-slate-100 rounded text-[10px] font-bold text-slate-600">${item.warehouse}</span>
+              </td>
+              <td class="px-6 py-4 text-center text-slate-500">
+                ${displayDate}
+              </td>
+            </tr>
+          `;
+        }).join('');
+      })
+      .withFailureHandler(err => {
+        if (icon) icon.classList.remove('fa-spin');
+        tbody.innerHTML = `<tr><td colspan="6" class="px-6 py-12 text-center text-red-500 font-medium">Gagal memuat data: ${err.message}</td></tr>`;
+      })
+      .getFinishedGoods();
+  }
+
+  // Jika script ini dimuat secara dinamis, pastikan init dipanggil
+  if (typeof initFgModule === 'function') {
+    initFgModule();
+  }
+</script>

@@ -1,0 +1,214 @@
+<div class="animate-fadeIn space-y-6">
+  <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div>
+      <h3 class="text-xl font-bold text-slate-800">Pembelian Material</h3>
+      <p class="text-sm text-slate-500">Input transaksi pembelian dengan alokasi gudang.</p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- Form Kiri -->
+    <div class="lg:col-span-1 space-y-6">
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+        <h4 class="text-sm font-bold text-slate-700 uppercase mb-4">Informasi Utama</h4>
+        <div class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-500 mb-1">Supplier</label>
+            <select id="pur-partner-id" class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm outline-none focus:border-blue-500">
+              <option value="">Pilih Supplier...</option>
+            </select>
+          </div>
+          
+          <div class="border-t pt-4">
+            <label class="block text-xs font-bold text-slate-500 mb-1">Pilih Gudang Tujuan</label>
+            <select id="pur-wh-id" class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm outline-none focus:border-blue-500">
+              <option value="">Pilih Gudang...</option>
+            </select>
+          </div>
+
+          <div class="pt-2">
+            <label class="block text-xs font-bold text-slate-500 mb-1">Pilih Barang</label>
+            <select id="pur-item-id" class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm outline-none focus:border-blue-500">
+              <option value="">Pilih Item...</option>
+            </select>
+          </div>
+          
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-1">Qty(dalam KG)</label>
+              <input type="number" id="pur-qty" class="w-full px-4 py-2 border rounded-lg text-sm outline-none focus:border-blue-500" placeholder="0">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-1">Harga Satuan/Kg</label>
+              <input type="number" id="pur-price" class="w-full px-4 py-2 border rounded-lg text-sm outline-none focus:border-blue-500" placeholder="Rp">
+            </div>
+          </div>
+          <button onclick="addItemToGrid()" class="w-full py-2 bg-slate-800 text-white text-sm font-bold rounded-lg hover:bg-slate-900 transition-all">
+            <i class="fas fa-plus mr-2"></i> Tambah ke Daftar
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabel Kanan -->
+    <div class="lg:col-span-2">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col h-full">
+        <div class="p-4 bg-slate-50 border-b font-bold text-sm text-slate-700">Daftar Item Pembelian</div>
+        <div class="flex-1 overflow-y-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="sticky top-0 bg-white border-b text-[10px] font-bold text-slate-400 uppercase">
+              <tr>
+                <th class="px-6 py-3">Gudang</th>
+                <th class="px-6 py-3">ID Item</th>
+                <th class="px-6 py-3">Nama Barang</th>
+                <th class="px-6 py-3 text-right">Qty(dalam Kg)</th>
+                <th class="px-6 py-3 text-right">Harga</th>
+                <th class="px-6 py-3 text-right">Subtotal</th>
+                <th class="px-6 py-3 text-center"></th>
+              </tr>
+            </thead>
+            <tbody id="pur-grid-body" class="divide-y divide-slate-100">
+              <!-- Item list -->
+            </tbody>
+          </table>
+        </div>
+        <div class="p-6 bg-slate-50 border-t flex items-center justify-between">
+          <div>
+            <p class="text-xs text-slate-500 font-bold uppercase">Total Transaksi</p>
+            <h3 id="pur-grand-total" class="text-2xl font-black text-slate-800">Rp 0</h3>
+          </div>
+          <button onclick="submitPurchase()" id="btn-submit-pur" class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-xl font-bold shadow-lg shadow-blue-200 disabled:opacity-50">
+            Simpan Transaksi
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let purchaseLines = [];
+  let masterItemsCache = [];
+
+  function initPurchaseModule() {
+    loadDropdowns();
+    renderGrid();
+  }
+
+  function loadDropdowns() {
+    // Load Items
+    google.script.run.withSuccessHandler(items => {
+      masterItemsCache = items;
+      const sel = document.getElementById('pur-item-id');
+      sel.innerHTML = '<option value="">Pilih Item...</option>' + 
+        items.map(i => `<option value="${i.item_id}">${i.item_id} - ${i.item_name}</option>`).join('');
+    }).getData('mst_item');
+
+    // Load Partners (Supplier)
+    google.script.run.withSuccessHandler(partners => {
+    const sel = document.getElementById('pur-partner-id');
+      // Menggunakan partner_name sebagai ID jika tidak ada partner_id khusus, 
+      // namun di sini kita asumsikan mst_partner memiliki nama unik atau ID.
+      sel.innerHTML = '<option value="">Pilih Supplier...</option>' + 
+        partners.map(p => `<option value="${p.partner_id}">${p.partner_id} - ${p.partner_name}</option>`).join('');
+    }).getData('mst_partner');
+
+    // Load Warehouse (Gudang)
+    google.script.run.withSuccessHandler(warehouses => {
+      const sel = document.getElementById('pur-wh-id');
+      sel.innerHTML = '<option value="">Pilih Gudang...</option>' + 
+        warehouses.map(w => `<option value="${w.warehouse_code}">${w.warehouse_code} - ${w.warehouse_name}</option>`).join('');
+    }).getData('mst_gudang');
+  }
+
+  function addItemToGrid() {
+    const itemId = document.getElementById('pur-item-id').value;
+    const whCode = document.getElementById('pur-wh-id').value;
+    const qty = document.getElementById('pur-qty').value;
+    const price = document.getElementById('pur-price').value;
+
+    if (!itemId || !whCode || !qty || !price) {
+      alert("Pastikan Gudang, Barang, Qty, dan Harga sudah terisi.");
+      return;
+    }
+
+    const itemData = masterItemsCache.find(i => i.item_id == itemId);
+
+    purchaseLines.push({
+      warehouse_code: whCode,
+      item_id: itemId,
+      item_name: itemData ? itemData.item_name : 'Unknown',
+      qty: Number(qty),
+      price: Number(price),
+      subtotal: Number(qty) * Number(price)
+    });
+
+    // Reset Item-specific inputs only, keep Warehouse if user wants to add more items to same WH
+    document.getElementById('pur-qty').value = '';
+    document.getElementById('pur-price').value = '';
+    renderGrid();
+  }
+
+  function removeLine(index) {
+    purchaseLines.splice(index, 1);
+    renderGrid();
+  }
+
+  function renderGrid() {
+    const tbody = document.getElementById('pur-grid-body');
+    let total = 0;
+
+    tbody.innerHTML = purchaseLines.map((l, i) => {
+      total += l.subtotal;
+      return `
+        <tr class="hover:bg-slate-50">
+          <td class="px-6 py-3 font-bold text-emerald-600 text-xs uppercase">${l.warehouse_code}</td>
+          <td class="px-6 py-3 font-mono text-xs text-indigo-600 font-bold">${l.item_id}</td>
+          <td class="px-6 py-3 font-semibold text-slate-700">${l.item_name}</td>
+          <td class="px-6 py-3 text-right">${l.qty.toLocaleString()}</td>
+          <td class="px-6 py-3 text-right">${l.price.toLocaleString()}</td>
+          <td class="px-6 py-3 text-right font-bold text-blue-600">${l.subtotal.toLocaleString()}</td>
+          <td class="px-6 py-3 text-center">
+            <button onclick="removeLine(${i})" class="text-red-400 hover:text-red-600 transition-colors"><i class="fas fa-trash"></i></button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    if(purchaseLines.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" class="p-10 text-center text-slate-400 italic">Belum ada item ditambahkan</td></tr>';
+    }
+
+    document.getElementById('pur-grand-total').innerText = 'Rp ' + total.toLocaleString('id-ID');
+    document.getElementById('btn-submit-pur').disabled = purchaseLines.length === 0;
+  }
+
+  function submitPurchase() {
+    const partnerId = document.getElementById('pur-partner-id').value;
+    if (!partnerId) {
+      alert("Pilih supplier terlebih dahulu");
+      return;
+    }
+
+    const btn = document.getElementById('btn-submit-pur');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Memproses...';
+
+    const payload = {
+      partner_id: partnerId, 
+      items: purchaseLines, // Sekarang setiap line sudah punya warehouse_code
+      total_amount: purchaseLines.reduce((acc, curr) => acc + curr.subtotal, 0)
+    };
+
+    google.script.run.withSuccessHandler(res => {
+      alert("Transaksi Pembelian Berhasil: " + res.purchaseId);
+      purchaseLines = [];
+      document.getElementById('pur-partner-id').value = '';
+      document.getElementById('pur-wh-id').value = '';
+      renderGrid();
+      btn.innerHTML = 'Simpan Transaksi';
+    }).processPurchase(payload);
+  }
+
+  window.initPurchaseModule = initPurchaseModule;
+</script>
